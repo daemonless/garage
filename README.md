@@ -18,13 +18,95 @@ Lightweight, geo-distributed S3-compatible object storage service designed for s
 | **Source** | [https://git.deuxfleurs.fr/Deuxfleurs/garage](https://git.deuxfleurs.fr/Deuxfleurs/garage) |
 | **Website** | [https://garagehq.deuxfleurs.fr/](https://garagehq.deuxfleurs.fr/) |
 
-## Version Tags
-| Tag | Description | Best For |
-| :--- | :--- | :--- |
-| `latest` / `pkg` | **FreeBSD Quarterly**. Uses stable, tested packages. | Most users — recommended. |
-| `pkg-latest` | **FreeBSD Latest**. Rolling package updates. | Staying current. |
+## There is no web UI
+
+Port 3900 is the S3 API and only answers SigV4-signed requests. Opening it
+in a browser always returns:
+
+```xml
+<Error><Code>AccessDenied</Code>
+<Message>Forbidden: Garage does not support anonymous access yet</Message></Error>
+```
+
+That is Garage working, not a fault. Use an S3 client, the admin API on
+3903, or the `garage` CLI.
+
+## Modern AWS clients: turn off flexible checksums
+
+botocore >= 1.36 and aws-cli >= 2.23 send CRC32 "flexible checksums" by
+default, and Garage's multipart checksum does not match what they compute.
+A large download then aborts with `FlexibleChecksumError` even though the
+object is intact (verified: md5 of a 12 MB object matches end to end).
+
+```bash
+export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
+export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
+```
+
+Small objects are unaffected; this only bites on multipart transfers.
+
+## First run: assign a layout
+
+A fresh node starts with **NO ROLE ASSIGNED** and stores nothing until a
+layout is applied. This container does that for you on first boot
+(`GARAGE_AUTO_LAYOUT=true`, zone `GARAGE_ZONE`, size `GARAGE_CAPACITY`).
+
+Set `GARAGE_AUTO_LAYOUT=false` when joining an existing cluster, and assign
+the layout across nodes yourself:
+
+```bash
+podman exec garage garage status          # note the node ID
+podman exec garage garage layout assign -z dc1 -c 10G <node-id>
+podman exec garage garage layout apply --version 1
+```
+
+`-c` is the capacity this node advertises; `-z` its zone.
+
+## Create a bucket and key
+
+```bash
+podman exec garage garage bucket create mybucket
+podman exec garage garage key create mykey          # prints the Key ID + secret
+podman exec garage garage bucket allow --read --write --owner mybucket --key mykey
+```
+
+Then point any S3 client at it, with region `garage`:
+
+```bash
+aws --endpoint-url http://your-host:3900 s3 ls s3://mybucket
+```
+
+## Admin API
+
+The admin token is generated into `/config/garage.toml` on first run (or set
+`ADMIN_TOKEN`):
+
+```bash
+curl -H "Authorization: Bearer $ADMIN_TOKEN" \
+     http://your-host:3903/v2/GetClusterStatus
+```
+
+## Static website hosting
+
+Served on **3902**, not 3900, and matched by Host header:
+
+```bash
+podman exec garage garage bucket website --allow mybucket
+curl -H "Host: mybucket.web.garage" http://your-host:3902/
+```
+
+## FreeBSD notes
+
+The generated config binds `0.0.0.0` rather than `[::]`. FreeBSD defaults
+`net.inet6.ip6.v6only=1`, so an IPv6 wildcard socket refuses IPv4 and the
+service would be unreachable on `127.0.0.1` -- taking the healthcheck and
+the s6 readiness probe down with it.
+
+`rpc_public_addr` is pinned to `127.0.0.1:3901`, which suits a single node.
+Clustering needs it set to an address the other nodes can reach.
 
 ## Prerequisites
+
 Before deploying, ensure your host environment is ready. See the [Quick Start Guide](https://daemonless.io/guides/quick-start) for host setup instructions.
 
 ## Deployment
@@ -138,6 +220,14 @@ Save the files above, then run `appjail-director up`.
 >
 > To avoid exposing ports, just remove the `expose` option in your `appjail-director.yml` or from your command-line arguments.
 
+### Fjord
+
+Install and manage **Garage** on FreeBSD with [fjord](https://fjord.daemonless.io):
+
+```bash
+fjord install garage
+```
+
 ### Bastille
 
 > [!WARNING]
@@ -200,93 +290,11 @@ Save as `bastille-compose.yml`, then run `bastille up`.
 | `3902` | TCP | S3 web endpoint (static website hosting) |
 | `3903` | TCP | Admin API and Prometheus metrics endpoint |
 
-## There is no web UI
-
-Port 3900 is the S3 API and only answers SigV4-signed requests. Opening it
-in a browser always returns:
-
-```xml
-<Error><Code>AccessDenied</Code>
-<Message>Forbidden: Garage does not support anonymous access yet</Message></Error>
-```
-
-That is Garage working, not a fault. Use an S3 client, the admin API on
-3903, or the `garage` CLI.
-
-## Modern AWS clients: turn off flexible checksums
-
-botocore >= 1.36 and aws-cli >= 2.23 send CRC32 "flexible checksums" by
-default, and Garage's multipart checksum does not match what they compute.
-A large download then aborts with `FlexibleChecksumError` even though the
-object is intact (verified: md5 of a 12 MB object matches end to end).
-
-```bash
-export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required
-export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
-```
-
-Small objects are unaffected; this only bites on multipart transfers.
-
-## First run: assign a layout
-
-A fresh node starts with **NO ROLE ASSIGNED** and stores nothing until a
-layout is applied. This container does that for you on first boot
-(`GARAGE_AUTO_LAYOUT=true`, zone `GARAGE_ZONE`, size `GARAGE_CAPACITY`).
-
-Set `GARAGE_AUTO_LAYOUT=false` when joining an existing cluster, and assign
-the layout across nodes yourself:
-
-```bash
-podman exec garage garage status          # note the node ID
-podman exec garage garage layout assign -z dc1 -c 10G <node-id>
-podman exec garage garage layout apply --version 1
-```
-
-`-c` is the capacity this node advertises; `-z` its zone.
-
-## Create a bucket and key
-
-```bash
-podman exec garage garage bucket create mybucket
-podman exec garage garage key create mykey          # prints the Key ID + secret
-podman exec garage garage bucket allow --read --write --owner mybucket --key mykey
-```
-
-Then point any S3 client at it, with region `garage`:
-
-```bash
-aws --endpoint-url http://your-host:3900 s3 ls s3://mybucket
-```
-
-## Admin API
-
-The admin token is generated into `/config/garage.toml` on first run (or set
-`ADMIN_TOKEN`):
-
-```bash
-curl -H "Authorization: Bearer $ADMIN_TOKEN" \
-     http://your-host:3903/v2/GetClusterStatus
-```
-
-## Static website hosting
-
-Served on **3902**, not 3900, and matched by Host header:
-
-```bash
-podman exec garage garage bucket website --allow mybucket
-curl -H "Host: mybucket.web.garage" http://your-host:3902/
-```
-
-## FreeBSD notes
-
-The generated config binds `0.0.0.0` rather than `[::]`. FreeBSD defaults
-`net.inet6.ip6.v6only=1`, so an IPv6 wildcard socket refuses IPv4 and the
-service would be unreachable on `127.0.0.1` -- taking the healthcheck and
-the s6 readiness probe down with it.
-
-`rpc_public_addr` is pinned to `127.0.0.1:3901`, which suits a single node.
-Clustering needs it set to an address the other nodes can reach.
-
+## Version Tags
+| Tag | Description | Best For |
+| :--- | :--- | :--- |
+| `latest` / `pkg` | **FreeBSD Quarterly**. Uses stable, tested packages. | Most users — recommended. |
+| `pkg-latest` | **FreeBSD Latest**. Rolling package updates. | Staying current. |
 
 **Architectures:** amd64, aarch64
 **User:** `bsd` (UID/GID via PUID/PGID, defaults to 1000:1000)
