@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-10T12:06:31Z",
+  "generated": "2026-12-18T16:37:35Z",
   "image": "garage",
   "tags": {
     "pkg-aarch64": {
       "app_version": "2.4.1",
       "arch": "aarch64",
-      "generated": "2026-12-10T12:04:15Z",
+      "generated": "2026-12-18T16:35:31Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -245,7 +245,7 @@
               "MPL20"
             ],
             "name": "ca_root_nss",
-            "version": "3.134"
+            "version": "3.135"
           },
           {
             "licenses": [
@@ -338,7 +338,7 @@
     "pkg-latest-aarch64": {
       "app_version": "2.4.1_1",
       "arch": "aarch64",
-      "generated": "2026-12-10T12:04:19Z",
+      "generated": "2026-12-18T16:35:35Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -643,7 +643,7 @@
               "BSD3CLAUSE"
             ],
             "name": "zstd",
-            "version": "1.5.7_3"
+            "version": "1.6.0_1"
           }
         ],
         "go": [],
