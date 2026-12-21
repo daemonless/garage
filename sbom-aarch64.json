@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-19T18:33:10Z",
+  "generated": "2026-12-21T09:46:48Z",
   "image": "garage",
   "tags": {
     "pkg-aarch64": {
       "app_version": "2.4.1",
       "arch": "aarch64",
-      "generated": "2026-12-19T18:31:31Z",
+      "generated": "2026-12-21T09:44:55Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -338,7 +338,7 @@
     "pkg-latest-aarch64": {
       "app_version": "2.4.1_1",
       "arch": "aarch64",
-      "generated": "2026-12-19T18:31:36Z",
+      "generated": "2026-12-21T09:45:01Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
