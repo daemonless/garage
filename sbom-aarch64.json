@@ -1,11 +1,11 @@
 {
-  "generated": "2026-12-21T09:46:48Z",
+  "generated": "2026-12-25T11:04:43Z",
   "image": "garage",
   "tags": {
     "pkg-aarch64": {
-      "app_version": "2.4.1",
+      "app_version": "2.6.0",
       "arch": "aarch64",
-      "generated": "2026-12-21T09:44:55Z",
+      "generated": "2026-12-25T11:02:52Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -259,7 +259,7 @@
               "AGPLv3"
             ],
             "name": "garage",
-            "version": "2.4.1"
+            "version": "2.6.0"
           },
           {
             "licenses": [
@@ -336,9 +336,9 @@
       }
     },
     "pkg-latest-aarch64": {
-      "app_version": "2.4.1_1",
+      "app_version": "2.6.0",
       "arch": "aarch64",
-      "generated": "2026-12-21T09:45:01Z",
+      "generated": "2026-12-25T11:02:58Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
@@ -592,7 +592,7 @@
               "AGPLv3"
             ],
             "name": "garage",
-            "version": "2.4.1_1"
+            "version": "2.6.0"
           },
           {
             "licenses": [
